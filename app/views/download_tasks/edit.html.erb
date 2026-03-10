@@ -1,0 +1,12 @@
+<% content_for :title, "Editing download task" %>
+
+<h1>Editing download task</h1>
+
+<%= render "form", download_task: @download_task %>
+
+<br>
+
+<div>
+  <%= link_to "Show this download task", @download_task %> |
+  <%= link_to "Back to download tasks", download_tasks_path %>
+</div>

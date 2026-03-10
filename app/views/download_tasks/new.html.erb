@@ -1,0 +1,344 @@
+<% content_for :title, "添加新的下载任务" %>
+
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="text-center mb-8">
+    <h1 class="text-4xl font-bold mb-2">🧲 添加新的下载任务</h1>
+    <p class="text-base-content/70">粘贴磁力链接开始下载</p>
+  </div>
+
+  <%= form_with(model: @download_task, local: true, class: "card bg-base-100 shadow-xl", multipart: true) do |form| %>
+    <div class="card-body">
+      <% if @download_task.errors.any? %>
+        <div class="alert alert-error mb-6">
+          <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <div>
+            <h3 class="font-bold">请修复以下错误：</h3>
+            <ul class="list-disc list-inside">
+              <% @download_task.errors.full_messages.each do |message| %>
+                <li><%= message %></li>
+              <% end %>
+            </ul>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- 选择输入方式 -->
+      <div class="form-control mb-6">
+        <label class="label">
+          <span class="label-text font-semibold">选择输入方式</span>
+        </label>
+        <div class="join w-full">
+          <input type="radio" name="input_method" value="magnet" id="method_magnet" checked onchange="toggleInputMethod()" class="join-item btn-check" aria-label="磁力链接" />
+          <label for="method_magnet" class="join-item btn flex-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            磁力链接
+          </label>
+          <input type="radio" name="input_method" value="torrent" id="method_torrent" onchange="toggleInputMethod()" class="join-item btn-check" aria-label="Torrent文件" />
+          <label for="method_torrent" class="join-item btn flex-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+            Torrent文件
+          </label>
+        </div>
+      </div>
+
+      <!-- 磁力链接输入 -->
+      <div class="form-control mb-6" id="magnet_input_group">
+        <%= form.label :magnet_link, "磁力链接", class: "label" %>
+        <div class="relative">
+          <%= form.text_area :magnet_link, 
+              rows: 4, 
+              class: "textarea textarea-bordered textarea-lg w-full font-mono text-sm", 
+              placeholder: "请粘贴磁力链接，例如：magnet:?xt=urn:btih:...",
+              id: "magnet_input" %>
+          <button type="button" class="btn btn-sm btn-primary absolute top-2 right-2" onclick="pasteFromClipboard()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            粘贴
+          </button>
+        </div>
+        <label class="label">
+          <span class="label-text-alt text-base-content/70">支持标准 BitTorrent 磁力链接格式</span>
+        </label>
+      </div>
+
+      <!-- Torrent文件上传 -->
+      <div class="form-control mb-6 hidden" id="torrent_file_group">
+        <%= form.label :torrent_file, "Torrent文件", class: "label" %>
+        <div class="relative">
+          <%= form.file_field :torrent_file, 
+              accept: ".torrent,application/x-bittorrent",
+              class: "file-input file-input-bordered file-input-primary w-full hidden",
+              id: "torrent_file_input",
+              onchange: "handleFileSelect(this)" %>
+          <label for="torrent_file_input" class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-base-300 rounded-lg cursor-pointer bg-base-200 hover:bg-base-300 transition-colors">
+            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-3 text-base-content/50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <p class="mb-2 text-sm text-base-content/70">
+                <span class="font-semibold">点击选择</span> 或拖拽 torrent 文件到此处
+              </p>
+              <p class="text-xs text-base-content/50">支持 .torrent 文件</p>
+            </div>
+          </label>
+          <div id="file_name_display" class="mt-4 hidden">
+            <div class="alert">
+              <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span class="flex-1" id="file_name_text"></span>
+              <button type="button" class="btn btn-sm btn-ghost" onclick="removeFile()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <label class="label">
+          <span class="label-text-alt text-base-content/70">上传标准的 .torrent 种子文件</span>
+        </label>
+      </div>
+
+      <div class="card-actions justify-end gap-2 mt-6">
+        <%= link_to download_tasks_path, class: "btn btn-outline" do %>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          返回列表
+        <% end %>
+        <%= form.submit "🚀 开始下载", class: "btn btn-primary", id: "submit_btn" %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card bg-base-200 shadow-lg">
+    <div class="card-body">
+      <h2 class="card-title">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        使用说明
+      </h2>
+      <ul class="space-y-2 text-sm">
+        <li class="flex items-start gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span><strong>支持格式：</strong>标准 BitTorrent 磁力链接或 .torrent 文件</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span><strong>自动解析：</strong>自动获取文件信息和 tracker 列表</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span><strong>实时进度：</strong>支持实时显示下载进度和速度</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span><strong>多协议：</strong>支持 DHT 网络和 tracker 服务器</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+
+<script>
+async function pasteFromClipboard() {
+  try {
+    const text = await navigator.clipboard.readText();
+    const magnetInput = document.getElementById('magnet_input');
+    magnetInput.value = text;
+    magnetInput.focus();
+    
+    // 验证是否为磁力链接
+    if (text.startsWith('magnet:')) {
+      magnetInput.classList.remove('textarea-error');
+      magnetInput.classList.add('textarea-success');
+      showToast('磁力链接已粘贴', 'success');
+      validateForm();
+    } else {
+      showToast('剪贴板内容不是磁力链接', 'warning');
+    }
+  } catch (err) {
+    console.error('Failed to read clipboard: ', err);
+    showToast('❌ 无法访问剪贴板', 'error');
+  }
+}
+
+function showToast(message, type) {
+  const alertClass = type === 'success' ? 'alert-success' : type === 'error' ? 'alert-error' : 'alert-warning';
+  const icon = type === 'success' 
+    ? '<svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
+    : type === 'error'
+    ? '<svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
+    : '<svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>';
+  
+  const toast = document.createElement('div');
+  toast.className = `alert ${alertClass} shadow-lg fixed top-4 right-4 z-50 w-auto max-w-md`;
+  toast.innerHTML = `${icon}<span>${message}</span>`;
+  
+  document.body.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(100%)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// 切换输入方式
+function toggleInputMethod() {
+  const methodMagnet = document.getElementById('method_magnet');
+  const methodTorrent = document.getElementById('method_torrent');
+  const magnetGroup = document.getElementById('magnet_input_group');
+  const torrentGroup = document.getElementById('torrent_file_group');
+  
+  // 更新按钮样式
+  const magnetLabel = document.querySelector('label[for="method_magnet"]');
+  const torrentLabel = document.querySelector('label[for="method_torrent"]');
+  
+  if (methodMagnet.checked) {
+    magnetGroup.classList.remove('hidden');
+    torrentGroup.classList.add('hidden');
+    document.getElementById('torrent_file_input').value = '';
+    removeFile();
+    if (magnetLabel) magnetLabel.classList.add('btn-active');
+    if (torrentLabel) torrentLabel.classList.remove('btn-active');
+  } else {
+    magnetGroup.classList.add('hidden');
+    torrentGroup.classList.remove('hidden');
+    document.getElementById('magnet_input').value = '';
+    if (magnetLabel) magnetLabel.classList.remove('btn-active');
+    if (torrentLabel) torrentLabel.classList.add('btn-active');
+  }
+  
+  validateForm();
+}
+
+// 初始化按钮样式
+document.addEventListener('DOMContentLoaded', function() {
+  const methodMagnet = document.getElementById('method_magnet');
+  const magnetLabel = document.querySelector('label[for="method_magnet"]');
+  if (methodMagnet && methodMagnet.checked && magnetLabel) {
+    magnetLabel.classList.add('btn-active');
+  }
+});
+
+// 处理文件选择
+function handleFileSelect(input) {
+  const file = input.files[0];
+  const fileNameDisplay = document.getElementById('file_name_display');
+  const fileNameText = document.getElementById('file_name_text');
+  
+  if (file) {
+    if (!file.name.endsWith('.torrent') && file.type !== 'application/x-bittorrent') {
+      showToast('请选择 .torrent 文件', 'warning');
+      input.value = '';
+      return;
+    }
+    
+    fileNameText.textContent = file.name;
+    fileNameDisplay.classList.remove('hidden');
+    showToast('文件已选择: ' + file.name, 'success');
+  }
+  
+  validateForm();
+}
+
+// 移除文件
+function removeFile() {
+  const fileInput = document.getElementById('torrent_file_input');
+  const fileNameDisplay = document.getElementById('file_name_display');
+  
+  fileInput.value = '';
+  fileNameDisplay.classList.add('hidden');
+  validateForm();
+}
+
+// 验证表单
+function validateForm() {
+  const submitBtn = document.getElementById('submit_btn');
+  const methodMagnet = document.getElementById('method_magnet');
+  const magnetInput = document.getElementById('magnet_input');
+  const torrentInput = document.getElementById('torrent_file_input');
+  
+  let isValid = false;
+  
+  if (methodMagnet.checked) {
+    const value = magnetInput.value.trim();
+    if (value.startsWith('magnet:?xt=urn:btih:')) {
+      magnetInput.classList.remove('textarea-error');
+      magnetInput.classList.add('textarea-success');
+      isValid = true;
+    } else if (value.length > 0) {
+      magnetInput.classList.remove('textarea-success');
+      magnetInput.classList.add('textarea-error');
+      isValid = false;
+    } else {
+      magnetInput.classList.remove('textarea-error', 'textarea-success');
+      isValid = false;
+    }
+  } else {
+    isValid = torrentInput.files.length > 0;
+  }
+  
+  submitBtn.disabled = !isValid;
+  if (isValid) {
+    submitBtn.classList.remove('btn-disabled');
+  } else {
+    submitBtn.classList.add('btn-disabled');
+  }
+}
+
+// 自动检测磁力链接格式
+document.getElementById('magnet_input').addEventListener('input', validateForm);
+
+// 拖拽上传支持
+const fileUploadLabel = document.querySelector('label[for="torrent_file_input"]');
+if (fileUploadLabel) {
+  fileUploadLabel.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    this.classList.add('border-primary');
+  });
+  
+  fileUploadLabel.addEventListener('dragleave', function(e) {
+    e.preventDefault();
+    this.classList.remove('border-primary');
+  });
+  
+  fileUploadLabel.addEventListener('drop', function(e) {
+    e.preventDefault();
+    this.classList.remove('border-primary');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      const file = files[0];
+      if (file.name.endsWith('.torrent') || file.type === 'application/x-bittorrent') {
+        const fileInput = document.getElementById('torrent_file_input');
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        fileInput.files = dataTransfer.files;
+        handleFileSelect(fileInput);
+      } else {
+        showToast('请拖拽 .torrent 文件', 'warning');
+      }
+    }
+  });
+}
+</script>

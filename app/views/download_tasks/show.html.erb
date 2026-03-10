@@ -1,0 +1,274 @@
+<% content_for :title, "任务详情 - #{@download_task.name || @download_task.info_hash}" %>
+
+<div class="space-y-6">
+  <% if notice %>
+    <div class="alert alert-success shadow-lg">
+      <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span><%= notice %></span>
+    </div>
+  <% end %>
+
+  <div class="card bg-base-100 shadow-xl">
+    <div class="card-body">
+      <div class="flex items-center justify-between mb-6">
+        <h1 class="card-title text-3xl">
+          <span id="task-name"><%= @download_task.name || @download_task.info_hash %></span>
+        </h1>
+        <div class="badge badge-lg <%= case @download_task.status
+          when 'downloading' then 'badge-primary'
+          when 'completed' then 'badge-success'
+          when 'error' then 'badge-error'
+          when 'stopped' then 'badge-warning'
+          else 'badge-ghost'
+        end %>" id="task-status">
+          <%= status_text(@download_task.status) %>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <% if @download_task.magnet_link.present? %>
+          <div>
+            <label class="label">
+              <span class="label-text font-semibold">磁力链接:</span>
+            </label>
+            <div class="mockup-code">
+              <pre data-prefix="$"><code class="text-xs break-all"><%= truncate(@download_task.magnet_link, length: 80) %></code></pre>
+            </div>
+          </div>
+        <% elsif @download_task.torrent_file_path.present? %>
+          <div>
+            <label class="label">
+              <span class="label-text font-semibold">来源:</span>
+            </label>
+            <p class="text-base-content/70">Torrent 文件</p>
+          </div>
+        <% end %>
+
+        <div>
+          <label class="label">
+            <span class="label-text font-semibold">Info Hash:</span>
+          </label>
+          <div class="mockup-code">
+            <pre data-prefix=">"><code class="text-xs break-all"><%= @download_task.info_hash %></code></pre>
+          </div>
+        </div>
+
+        <div>
+          <label class="label">
+            <span class="label-text font-semibold">进度: <span id="task-progress"><%= @download_task.progress %>%</span></span>
+          </label>
+          <progress class="progress progress-primary w-full h-6" value="<%= @download_task.progress %>" max="100" id="progress-bar">
+            <%= @download_task.progress %>%
+          </progress>
+        </div>
+
+        <div class="stats shadow">
+          <div class="stat">
+            <div class="stat-title">已下载</div>
+            <div class="stat-value text-primary text-lg">
+              <span id="task-downloaded-bytes"><%= number_to_human_size(@download_task.downloaded_bytes || 0) %></span>
+            </div>
+            <div class="stat-desc">/ <span id="task-total-bytes"><%= number_to_human_size(@download_task.total_bytes || 0) %></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">下载速度</div>
+            <div class="stat-value text-primary text-lg" id="task-download-speed">
+              <%= number_to_human_size((@download_task.download_speed || 0) * 1024) %>/s
+            </div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">上传速度</div>
+            <div class="stat-value text-success text-lg" id="task-upload-speed">
+              <%= number_to_human_size((@download_task.upload_speed || 0) * 1024) %>/s
+            </div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">连接节点</div>
+            <div class="stat-value text-info text-lg" id="task-num-peers">
+              <%= @download_task.num_peers || 0 %>
+            </div>
+          </div>
+        </div>
+
+        <% if @download_task.error_message.present? %>
+          <div class="alert alert-error" id="task-error-message">
+            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+              <h3 class="font-bold">错误</h3>
+              <div class="text-xs"><%= @download_task.error_message %></div>
+            </div>
+          </div>
+        <% else %>
+          <div class="alert alert-error hidden" id="task-error-message"></div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <% if @download_task.completed? && @download_task.file_path.present? %>
+    <div class="card bg-base-100 shadow-xl border-l-4 border-success">
+      <div class="card-body">
+        <h2 class="card-title text-success">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          下载完成
+        </h2>
+        <div class="mockup-code">
+          <pre data-prefix="📁"><code class="text-xs break-all"><%= @download_task.file_path %></code></pre>
+        </div>
+        <%= link_to open_file_download_task_path(@download_task), class: 'btn btn-success mt-4' do %>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          下载文件
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card bg-base-100 shadow-xl">
+    <div class="card-body">
+      <div class="card-actions justify-end gap-2">
+        <% if @download_task.downloading? || @download_task.status == 'initializing' %>
+          <%= button_to pause_download_task_path(@download_task), method: :post, class: 'btn btn-warning' do %>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            暂停
+          <% end %>
+        <% elsif @download_task.status == 'stopped' || @download_task.status == 'queued' %>
+          <%= button_to resume_download_task_path(@download_task), method: :post, class: 'btn btn-primary' do %>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            继续
+          <% end %>
+        <% end %>
+        
+        <%= link_to download_tasks_path, class: 'btn btn-outline' do %>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          返回列表
+        <% end %>
+        <%= button_to @download_task, method: :delete, data: { confirm: '确定要删除这个任务吗？此操作不可撤销。' }, class: 'btn btn-error' do %>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          删除任务
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const taskId = "<%= @download_task.id %>";
+    const taskStatusElement = document.getElementById('task-status');
+    const taskProgressElement = document.getElementById('task-progress');
+    const progressBarElement = document.getElementById('progress-bar');
+    const taskNameElement = document.getElementById('task-name');
+    const taskDownloadedBytesElement = document.getElementById('task-downloaded-bytes');
+    const taskTotalBytesElement = document.getElementById('task-total-bytes');
+    const taskDownloadSpeedElement = document.getElementById('task-download-speed');
+    const taskNumPeersElement = document.getElementById('task-num-peers');
+    const taskErrorMessageElement = document.getElementById('task-error-message');
+
+    function bytesToHumanSize(bytes) {
+      if (bytes === 0 || bytes === null || typeof bytes === 'undefined') return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function getStatusText(status) {
+      const statusMap = {
+        'queued': '等待中',
+        'initializing': '初始化',
+        'fetching_metadata': '获取元数据',
+        'downloading': '下载中',
+        'seeding': '做种中',
+        'completed': '已完成',
+        'error': '出错',
+        'stopped': '已暂停'
+      };
+      return statusMap[status] || status;
+    }
+
+    function updateProgress() {
+      fetch(`/download_tasks/${taskId}/status_feed`)
+        .then(response => response.json())
+        .then(data => {
+          taskNameElement.textContent = data.name || data.info_hash || '未知任务';
+          taskStatusElement.textContent = getStatusText(data.status);
+          // 更新状态样式
+          const badgeClass = data.status === 'downloading' ? 'badge-primary' :
+                            data.status === 'completed' ? 'badge-success' :
+                            data.status === 'error' ? 'badge-error' :
+                            data.status === 'stopped' ? 'badge-warning' : 'badge-ghost';
+          taskStatusElement.className = 'badge badge-lg ' + badgeClass;
+          taskProgressElement.textContent = data.progress + '%';
+          progressBarElement.setAttribute('value', data.progress);
+          progressBarElement.textContent = data.progress + '%';
+
+          taskDownloadedBytesElement.textContent = bytesToHumanSize(data.downloaded_bytes || 0);
+          taskTotalBytesElement.textContent = bytesToHumanSize(data.total_bytes || 0);
+          
+          // 下载速度：假设后端返回的是 KB/s，转换为可读格式
+          const downloadSpeedKB = (data.download_speed || 0);
+          taskDownloadSpeedElement.textContent = bytesToHumanSize(downloadSpeedKB * 1024) + '/s';
+          
+          // 上传速度
+          const uploadSpeedKB = (data.upload_speed || 0);
+          const uploadSpeedElement = document.getElementById('task-upload-speed');
+          if (uploadSpeedElement) {
+            uploadSpeedElement.textContent = bytesToHumanSize(uploadSpeedKB * 1024) + '/s';
+          }
+          
+          taskNumPeersElement.textContent = data.num_peers || 0;
+
+          if (data.error_message) {
+            taskErrorMessageElement.innerHTML = `
+              <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div>
+                <h3 class="font-bold">错误</h3>
+                <div class="text-xs">${data.error_message}</div>
+              </div>
+            `;
+            taskErrorMessageElement.classList.remove('hidden');
+          } else {
+            taskErrorMessageElement.classList.add('hidden');
+          }
+
+          if (data.status === 'completed' || data.status === 'error' || data.status === 'stopped') {
+            // Stop polling if terminal state, or reload to show download link
+            if (data.status === 'completed' && !document.querySelector("a[href*='open_file']")) {
+                location.reload(); // Reload to show the "Open/Download File" button
+            }
+            return;
+          }
+          setTimeout(updateProgress, 2000); // Poll every 2 seconds
+        })
+        .catch(error => {
+          console.error("Error fetching status:", error);
+          setTimeout(updateProgress, 5000); // Retry after longer delay
+        });
+    }
+
+    const currentStatus = "<%= @download_task.status %>";
+    if (currentStatus !== 'completed' && currentStatus !== 'error' && currentStatus !== 'stopped') {
+      setTimeout(updateProgress, 1000); // Initial call
+    }
+  });
+</script>

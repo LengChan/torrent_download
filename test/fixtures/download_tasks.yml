@@ -1,0 +1,49 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  name: MyString
+  magnet_link: MyText
+  info_hash: MyString
+  status: MyString
+  progress: 1
+  downloaded_bytes: 
+  total_bytes: 
+  download_speed: 1.5
+  upload_speed: 1.5
+  num_peers: 1
+  file_path: MyString
+  error_message: MyText
+  trackers: MyText
+  #: MyString
+  Store: MyString
+  trackers: MyString
+  as: MyString
+  a: MyString
+  serialized: MyString
+  array: MyString
+  or: MyString
+  JSON: MyString
+
+two:
+  name: MyString
+  magnet_link: MyText
+  info_hash: MyString
+  status: MyString
+  progress: 1
+  downloaded_bytes: 
+  total_bytes: 
+  download_speed: 1.5
+  upload_speed: 1.5
+  num_peers: 1
+  file_path: MyString
+  error_message: MyText
+  trackers: MyText
+  #: MyString
+  Store: MyString
+  trackers: MyString
+  as: MyString
+  a: MyString
+  serialized: MyString
+  array: MyString
+  or: MyString
+  JSON: MyString

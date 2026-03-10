@@ -1,0 +1,276 @@
+<% content_for :title, "迅雷下载器 - P2P磁力下载" %>
+
+
+<div class="space-y-6">
+  <% if notice %>
+    <div class="alert alert-success shadow-lg fixed top-4 right-4 z-50 w-auto max-w-md animate-slide-in-right" id="notice-toast">
+      <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span><%= notice %></span>
+    </div>
+  <% end %>
+
+  <!-- 顶部工具栏 -->
+  <div class="card bg-base-100 shadow-xl">
+    <div class="card-body">
+      <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+          <div class="text-4xl">⚡</div>
+          <h1 class="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+            迅雷下载器
+          </h1>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn btn-outline" onclick="refreshAllTasks()" title="刷新">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            刷新
+          </button>
+          <%= link_to new_download_task_path, class: "btn btn-primary" do %>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            新建任务
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 统计面板 -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="stat bg-base-100 rounded-lg shadow-md">
+      <div class="stat-figure text-primary">
+        <div class="text-4xl">📋</div>
+      </div>
+      <div class="stat-title">总任务</div>
+      <div class="stat-value text-primary"><%= @download_tasks.count %></div>
+    </div>
+    <div class="stat bg-base-100 rounded-lg shadow-md border-l-4 border-primary">
+      <div class="stat-figure text-primary">
+        <div class="text-4xl">⬇️</div>
+      </div>
+      <div class="stat-title">下载中</div>
+      <div class="stat-value text-primary"><%= @download_tasks.where(status: 'downloading').count %></div>
+    </div>
+    <div class="stat bg-base-100 rounded-lg shadow-md border-l-4 border-success">
+      <div class="stat-figure text-success">
+        <div class="text-4xl">✅</div>
+      </div>
+      <div class="stat-title">已完成</div>
+      <div class="stat-value text-success"><%= @download_tasks.where(status: 'completed').count %></div>
+    </div>
+    <div class="stat bg-base-100 rounded-lg shadow-md border-l-4 border-error">
+      <div class="stat-figure text-error">
+        <div class="text-4xl">❌</div>
+      </div>
+      <div class="stat-title">出错</div>
+      <div class="stat-value text-error"><%= @download_tasks.where(status: 'error').count %></div>
+    </div>
+  </div>
+
+  <!-- 任务列表 -->
+  <% if @download_tasks.empty? %>
+    <div class="card bg-base-100 shadow-xl">
+      <div class="card-body items-center text-center py-16">
+        <div class="text-6xl mb-4">📥</div>
+        <h2 class="card-title text-2xl mb-2">还没有下载任务</h2>
+        <p class="text-base-content/70 mb-6">
+          点击"新建任务"按钮，添加磁力链接开始下载<br>
+          支持 BitTorrent 协议，自动发现 peers 和 trackers
+        </p>
+        <%= link_to new_download_task_path, class: "btn btn-primary btn-lg" do %>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          开始第一次下载
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <div class="card bg-base-100 shadow-xl">
+      <div class="card-body">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b border-base-300">
+          <h2 class="card-title text-2xl">下载任务</h2>
+          <div class="btn-group">
+            <button class="btn btn-sm btn-active" data-filter="all">全部</button>
+            <button class="btn btn-sm" data-filter="downloading">下载中</button>
+            <button class="btn btn-sm" data-filter="completed">已完成</button>
+            <button class="btn btn-sm" data-filter="error">出错</button>
+          </div>
+        </div>
+        
+        <div id="download_tasks" class="space-y-4">
+          <% @download_tasks.order(created_at: :desc).each do |download_task| %>
+            <%= render download_task %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<style>
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.3s ease;
+}
+</style>
+
+<script>
+function refreshAllTasks() {
+  location.reload();
+}
+
+// 任务控制函数
+function pauseTask(taskId) {
+  if (!confirm('确定要暂停这个下载任务吗？')) return;
+  
+  fetch(`/download_tasks/${taskId}/pause`, {
+    method: 'POST',
+    headers: {
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '',
+      'Content-Type': 'application/json'
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      showToast('任务已暂停', 'success');
+      setTimeout(() => location.reload(), 1000);
+    } else {
+      showToast(data.error || '暂停失败', 'error');
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    showToast('暂停失败', 'error');
+  });
+}
+
+function resumeTask(taskId) {
+  fetch(`/download_tasks/${taskId}/resume`, {
+    method: 'POST',
+    headers: {
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '',
+      'Content-Type': 'application/json'
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      showToast('任务已继续', 'success');
+      setTimeout(() => location.reload(), 1000);
+    } else {
+      showToast(data.error || '继续失败', 'error');
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    showToast('继续失败', 'error');
+  });
+}
+
+function deleteTask(taskId) {
+  if (!confirm('确定要删除这个下载任务吗？此操作不可恢复。')) return;
+  
+  fetch(`/download_tasks/${taskId}`, {
+    method: 'DELETE',
+    headers: {
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '',
+      'Content-Type': 'application/json'
+    }
+  })
+  .then(response => {
+    if (response.ok) {
+      showToast('任务已删除', 'success');
+      const taskElement = document.querySelector(`[data-task-id="${taskId}"]`);
+      if (taskElement) {
+        taskElement.style.opacity = '0';
+        taskElement.style.transform = 'translateX(-100%)';
+        setTimeout(() => taskElement.remove(), 300);
+      } else {
+        setTimeout(() => location.reload(), 1000);
+      }
+    } else {
+      showToast('删除失败', 'error');
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    showToast('删除失败', 'error');
+  });
+}
+
+function showToast(message, type) {
+  const alertClass = type === 'success' ? 'alert-success' : type === 'error' ? 'alert-error' : 'alert-warning';
+  const icon = type === 'success' 
+    ? '<svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
+    : type === 'error'
+    ? '<svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
+    : '<svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>';
+  
+  const toast = document.createElement('div');
+  toast.className = `alert ${alertClass} shadow-lg fixed top-4 right-4 z-50 w-auto max-w-md animate-slide-in-right`;
+  toast.innerHTML = `${icon}<span>${message}</span>`;
+  
+  document.body.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(100%)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// 任务过滤功能
+document.addEventListener('DOMContentLoaded', function() {
+  const filterButtons = document.querySelectorAll('[data-filter]');
+  filterButtons.forEach(btn => {
+    btn.addEventListener('click', function() {
+      const filter = this.getAttribute('data-filter');
+      
+      // 更新按钮状态
+      filterButtons.forEach(b => {
+        b.classList.remove('btn-active');
+      });
+      this.classList.add('btn-active');
+      
+      // 过滤任务
+      const tasks = document.querySelectorAll('[data-task-id]');
+      tasks.forEach(task => {
+        const status = task.getAttribute('data-status');
+        if (filter === 'all' || status === filter) {
+          task.style.display = '';
+        } else {
+          task.style.display = 'none';
+        }
+      });
+    });
+  });
+});
+
+// 自动隐藏通知消息
+document.addEventListener('DOMContentLoaded', function() {
+  const notice = document.getElementById('notice-toast');
+  if (notice) {
+    setTimeout(() => {
+      notice.style.opacity = '0';
+      notice.style.transform = 'translateX(100%)';
+      setTimeout(() => notice.remove(), 300);
+    }, 4000);
+  }
+});
+</script>

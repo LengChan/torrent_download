@@ -1,0 +1,127 @@
+<%= form_with(model: download_task) do |form| %>
+  <% if download_task.errors.any? %>
+    <div style="color: red">
+      <h2><%= pluralize(download_task.errors.count, "error") %> prohibited this download_task from being saved:</h2>
+
+      <ul>
+        <% download_task.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div>
+    <%= form.label :name, style: "display: block" %>
+    <%= form.text_field :name %>
+  </div>
+
+  <div>
+    <%= form.label :magnet_link, style: "display: block" %>
+    <%= form.textarea :magnet_link %>
+  </div>
+
+  <div>
+    <%= form.label :info_hash, style: "display: block" %>
+    <%= form.text_field :info_hash %>
+  </div>
+
+  <div>
+    <%= form.label :status, style: "display: block" %>
+    <%= form.text_field :status %>
+  </div>
+
+  <div>
+    <%= form.label :progress, style: "display: block" %>
+    <%= form.number_field :progress %>
+  </div>
+
+  <div>
+    <%= form.label :downloaded_bytes, style: "display: block" %>
+    <%= form.text_field :downloaded_bytes %>
+  </div>
+
+  <div>
+    <%= form.label :total_bytes, style: "display: block" %>
+    <%= form.text_field :total_bytes %>
+  </div>
+
+  <div>
+    <%= form.label :download_speed, style: "display: block" %>
+    <%= form.text_field :download_speed %>
+  </div>
+
+  <div>
+    <%= form.label :upload_speed, style: "display: block" %>
+    <%= form.text_field :upload_speed %>
+  </div>
+
+  <div>
+    <%= form.label :num_peers, style: "display: block" %>
+    <%= form.number_field :num_peers %>
+  </div>
+
+  <div>
+    <%= form.label :file_path, style: "display: block" %>
+    <%= form.text_field :file_path %>
+  </div>
+
+  <div>
+    <%= form.label :error_message, style: "display: block" %>
+    <%= form.textarea :error_message %>
+  </div>
+
+  <div>
+    <%= form.label :trackers, style: "display: block" %>
+    <%= form.textarea :trackers %>
+  </div>
+
+  <div>
+    <%= form.label :#, style: "display: block" %>
+    <%= form.text_field :# %>
+  </div>
+
+  <div>
+    <%= form.label :Store, style: "display: block" %>
+    <%= form.text_field :Store %>
+  </div>
+
+  <div>
+    <%= form.label :trackers, style: "display: block" %>
+    <%= form.text_field :trackers %>
+  </div>
+
+  <div>
+    <%= form.label :as, style: "display: block" %>
+    <%= form.text_field :as %>
+  </div>
+
+  <div>
+    <%= form.label :a, style: "display: block" %>
+    <%= form.text_field :a %>
+  </div>
+
+  <div>
+    <%= form.label :serialized, style: "display: block" %>
+    <%= form.text_field :serialized %>
+  </div>
+
+  <div>
+    <%= form.label :array, style: "display: block" %>
+    <%= form.text_field :array %>
+  </div>
+
+  <div>
+    <%= form.label :or, style: "display: block" %>
+    <%= form.text_field :or %>
+  </div>
+
+  <div>
+    <%= form.label :JSON, style: "display: block" %>
+    <%= form.text_field :JSON %>
+  </div>
+
+  <div>
+    <%= form.submit %>
+  </div>
+<% end %>
