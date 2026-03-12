@@ -1,11 +1,116 @@
 require "net/http"
+require "fileutils"
 
 class Torrent
   PORT = 6881
+  BLOCK_SIZE = 16384  # 16KB，标准的 block 大小
+
   attr_accessor :file_path
 
   def initialize(file_path)
     @file_path = file_path
+    @temp_dir = File.join(File.dirname(file_path), "..", "temp")
+    FileUtils.mkdir_p(@temp_dir)
+  end
+
+  # 检查 bitfield 中某个 piece 是否可用
+  def has_piece?(bitfield, index)
+    byte_index = index / 8
+    bit_index = 7 - (index % 8)
+    return false if byte_index >= bitfield.bytesize
+
+    (bitfield.getbyte(byte_index) & (1 << bit_index)) != 0
+  end
+
+  # 计算某个 piece 的实际大小（最后一个 piece 可能小于 piece_length）
+  def piece_size(piece_index, piece_length, total_length)
+    total_pieces = (total_length.to_f / piece_length).ceil
+    if piece_index == total_pieces - 1
+      # 最后一个 piece
+      remainder = total_length % piece_length
+      remainder == 0 ? piece_length : remainder
+    else
+      piece_length
+    end
+  end
+
+  # 计算一个 piece 需要多少个 blocks
+  def blocks_per_piece(piece_size)
+    (piece_size.to_f / BLOCK_SIZE).ceil
+  end
+
+  # 下载单个 piece
+  def download_piece(socket, piece_index, piece_length, total_length, address)
+    actual_piece_size = piece_size(piece_index, piece_length, total_length)
+    num_blocks = blocks_per_piece(actual_piece_size)
+
+    p "#{address} 开始下载 piece #{piece_index}, 大小: #{actual_piece_size}, blocks: #{num_blocks}"
+
+    # 存储接收到的 blocks
+    blocks = {}
+
+    # 步骤 5: 发送所有 request 消息
+    num_blocks.times do |block_index|
+      begin_offset = block_index * BLOCK_SIZE
+      # 最后一个 block 可能小于 BLOCK_SIZE
+      block_length = [ BLOCK_SIZE, actual_piece_size - begin_offset ].min
+
+      request_msg = Message.request(piece_index, begin_offset, block_length)
+      request_msg.write(socket)
+    end
+
+    p "#{address} 已发送 #{num_blocks} 个 request"
+
+    # 步骤 6: 接收所有 piece 消息
+    received_blocks = 0
+    while received_blocks < num_blocks
+      message = Message.read(socket)
+      next if message.nil?
+
+      case message.id
+      when Message::PIECE
+        piece_data = message.parse_piece
+        if piece_data && piece_data[:index] == piece_index
+          blocks[piece_data[:begin]] = piece_data[:block]
+          received_blocks += 1
+          p "#{address} 收到 block #{received_blocks}/#{num_blocks} (offset: #{piece_data[:begin]})"
+        end
+      when Message::CHOKE
+        p "#{address} 被 choke，停止下载"
+        return nil
+      end
+    end
+
+    # 步骤 7: 将所有 blocks 按顺序组合成完整的 piece
+    piece_data = ""
+    num_blocks.times do |block_index|
+      begin_offset = block_index * BLOCK_SIZE
+      block = blocks[begin_offset]
+      return nil unless block
+      piece_data << block
+    end
+
+    p "#{address} piece #{piece_index} 下载完成, 大小: #{piece_data.bytesize}"
+    piece_data
+  end
+
+  # 验证 piece 的 SHA1 hash
+  def verify_piece(piece_data, expected_hash)
+    actual_hash = Digest::SHA1.digest(piece_data)
+    actual_hash == expected_hash
+  end
+
+  # 保存 piece 到 temp 文件夹
+  def save_piece(piece_index, piece_data)
+    piece_file = File.join(@temp_dir, "piece_#{piece_index.to_s.rjust(6, '0')}.dat")
+    File.binwrite(piece_file, piece_data)
+    p "已保存 piece #{piece_index} 到 #{piece_file}"
+    piece_file
+  end
+
+  # 获取所有 piece 的哈希值（每个哈希 20 字节）
+  def get_piece_hashes(pieces_string)
+    pieces_string.bytes.each_slice(20).map { |bytes| bytes.pack("C*") }
   end
 
 
@@ -62,6 +167,16 @@ class Torrent
     peer_id = "-RB0001-" + rand(10**12).to_s.rjust(12, "0")
 
     file_length = torrent_dict["info"]["length"]
+    piece_length = torrent_dict["info"]["piece length"]
+    pieces_string = torrent_dict["info"]["pieces"]
+    piece_hashes = get_piece_hashes(pieces_string)
+    total_pieces = piece_hashes.length
+
+    p "文件大小: #{file_length}, piece 大小: #{piece_length}, 总 pieces: #{total_pieces}"
+
+    # 用于跟踪已下载的 pieces
+    downloaded_pieces = Array.new(total_pieces, false)
+    download_mutex = Mutex.new
 
     params = {
       info_hash: info_hash,
@@ -147,7 +262,57 @@ class Torrent
 
           if unchoked
             p "#{address} 准备就绪，可以发送 request 请求下载数据"
-            # TODO: 步骤 5-8 发送 request 和接收 piece
+
+            # 步骤 5-8: 下载所有可用的 pieces
+            total_pieces.times do |piece_index|
+              # 检查这个 piece 是否已被下载
+              download_mutex.synchronize do
+                next if downloaded_pieces[piece_index]
+              end
+
+              # 检查 peer 是否有这个 piece
+              unless has_piece?(bitfield, piece_index)
+                next
+              end
+
+              # 标记为正在下载（防止其他线程重复下载）
+              skip = false
+              download_mutex.synchronize do
+                if downloaded_pieces[piece_index]
+                  skip = true
+                else
+                  downloaded_pieces[piece_index] = true
+                end
+              end
+              next if skip
+
+              begin
+                # 下载 piece
+                piece_data = download_piece(socket, piece_index, piece_length, file_length, address)
+
+                if piece_data.nil?
+                  # 下载失败，重置状态
+                  download_mutex.synchronize { downloaded_pieces[piece_index] = false }
+                  next
+                end
+
+                # 步骤 8: 验证 piece 的 SHA1 hash
+                expected_hash = piece_hashes[piece_index]
+                if verify_piece(piece_data, expected_hash)
+                  p "#{address} piece #{piece_index} 验证通过 ✓"
+                  # 保存到 temp 文件夹
+                  save_piece(piece_index, piece_data)
+                else
+                  p "#{address} piece #{piece_index} 验证失败 ✗，hash 不匹配"
+                  download_mutex.synchronize { downloaded_pieces[piece_index] = false }
+                end
+              rescue => e
+                p "#{address} 下载 piece #{piece_index} 出错: #{e.message}"
+                download_mutex.synchronize { downloaded_pieces[piece_index] = false }
+              end
+            end
+
+            p "#{address} 完成下载任务"
           end
         end
       }

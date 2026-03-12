@@ -59,6 +59,28 @@ class Message
     new(UNCHOKE)
   end
 
+  # 创建 request 消息
+  # request 消息格式: [index:4bytes][begin:4bytes][length:4bytes]
+  # - index: piece 的索引
+  # - begin: 在 piece 中的偏移量
+  # - length: 请求的数据长度（通常是 16KB）
+  def self.request(index, begin_offset, length)
+    payload = [ index, begin_offset, length ].pack("NNN")
+    new(REQUEST, payload)
+  end
+
+  # 解析 piece 消息的 payload
+  # piece 消息格式: [index:4bytes][begin:4bytes][block:variable]
+  def parse_piece
+    return nil unless id == PIECE
+
+    index = payload[0, 4].unpack1("N")
+    begin_offset = payload[4, 4].unpack1("N")
+    block = payload[8..]
+
+    { index: index, begin: begin_offset, block: block }
+  end
+
   # 消息类型名称（用于调试）
   def type_name
     case id
