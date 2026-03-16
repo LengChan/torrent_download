@@ -9,7 +9,7 @@ class Torrent
 
   def initialize(file_path)
     @file_path = file_path
-    @temp_dir = File.join(File.dirname(file_path), "..", "temp")
+    @temp_dir = File.join(File.dirname("/Users/zuoganghua/projects/torrent_download"), "downloads", "temp")
     FileUtils.mkdir_p(@temp_dir)
   end
 
@@ -113,6 +113,62 @@ class Torrent
     pieces_string.bytes.each_slice(20).map { |bytes| bytes.pack("C*") }
   end
 
+  # 将所有 pieces 按顺序组合成最终文件
+  def assemble_file(output_path, total_pieces)
+    p "开始组装文件: #{output_path}"
+
+    File.open(output_path, "wb") do |output_file|
+      total_pieces.times do |piece_index|
+        piece_file = File.join(@temp_dir, "piece_#{piece_index.to_s.rjust(6, '0')}.dat")
+
+        unless File.exist?(piece_file)
+          raise "缺少 piece #{piece_index}，无法组装文件"
+        end
+
+        piece_data = File.binread(piece_file)
+        output_file.write(piece_data)
+
+        # 显示进度
+        progress = ((piece_index + 1).to_f / total_pieces * 100).round(1)
+        print "\r组装进度: #{progress}% (#{piece_index + 1}/#{total_pieces})"
+      end
+    end
+
+    puts "\n文件组装完成: #{output_path}"
+    puts "文件大小: #{File.size(output_path)} bytes"
+
+    output_path
+  end
+
+  # 清理临时文件
+  def cleanup_temp_files(total_pieces)
+    p "清理临时文件..."
+    total_pieces.times do |piece_index|
+      piece_file = File.join(@temp_dir, "piece_#{piece_index.to_s.rjust(6, '0')}.dat")
+      File.delete(piece_file) if File.exist?(piece_file)
+    end
+    p "临时文件清理完成"
+  end
+
+  # 检查是否所有 pieces 都已下载
+  def all_pieces_downloaded?(total_pieces)
+    total_pieces.times do |piece_index|
+      piece_file = File.join(@temp_dir, "piece_#{piece_index.to_s.rjust(6, '0')}.dat")
+      return false unless File.exist?(piece_file)
+    end
+    true
+  end
+
+  # 获取缺失的 pieces 列表
+  def missing_pieces(total_pieces)
+    missing = []
+    total_pieces.times do |piece_index|
+      piece_file = File.join(@temp_dir, "piece_#{piece_index.to_s.rjust(6, '0')}.dat")
+      missing << piece_index unless File.exist?(piece_file)
+    end
+    missing
+  end
+
 
 
   # DownloadPiece downloads a piece from the peer
@@ -172,7 +228,12 @@ class Torrent
     piece_hashes = get_piece_hashes(pieces_string)
     total_pieces = piece_hashes.length
 
+    # 获取输出文件名
+    output_filename = torrent_dict["info"]["name"]
+    output_path = File.join(@temp_dir, "..", output_filename)
+
     p "文件大小: #{file_length}, piece 大小: #{piece_length}, 总 pieces: #{total_pieces}"
+    p "输出文件: #{output_path}"
 
     # 用于跟踪已下载的 pieces
     downloaded_pieces = Array.new(total_pieces, false)
@@ -317,5 +378,28 @@ class Torrent
         end
       }
     end
+
+    # 等待所有线程完成
+    p "等待所有下载线程完成..."
+    peers.each(&:join)
+    p "所有下载线程已完成"
+
+    # 检查是否所有 pieces 都已下载
+    missing = missing_pieces(total_pieces)
+    if missing.empty?
+      p "所有 pieces 下载完成，开始组装文件"
+
+      # 组装最终文件
+      assemble_file(output_path, total_pieces)
+
+      # 清理临时文件
+      cleanup_temp_files(total_pieces)
+
+      p "✓ 下载完成: #{output_path}"
+    else
+      p "✗ 下载未完成，缺少 #{missing.length} 个 pieces: #{missing.first(10).join(', ')}#{missing.length > 10 ? '...' : ''}"
+    end
+
+    output_path
   end
 end
